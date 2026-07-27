@@ -1,0 +1,24 @@
+{
+  "name": "signalr-parser-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "解析 SignalR MessagePack 二进制消息的后端服务",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^8.0.7",
+    "@microsoft/signalr-protocol-msgpack": "^8.0.7",
+    "@msgpack/msgpack": "^3.0.0",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

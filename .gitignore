@@ -1,0 +1,7 @@
+node_modules/
+dist/
+server/public/
+daemon/
+*.log
+.DS_Store
+.vite/

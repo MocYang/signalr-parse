@@ -1,0 +1,16 @@
+{
+  "name": "signalr-parser",
+  "private": true,
+  "scripts": {
+    "start:server": "cd server && pnpm run dev",
+    "start:client": "cd web && pnpm run dev",
+    "build:client": "cd web && pnpm run build",
+    "build": "node scripts/build.mjs",
+    "start": "cd server && pnpm run start",
+    "service:install": "node scripts/service-install.mjs",
+    "service:uninstall": "node scripts/service-uninstall.mjs"
+  },
+  "devDependencies": {
+    "node-windows": "^1.0.0-beta.8"
+  }
+}

@@ -1,0 +1,111 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  background: #f5f6f8;
+  color: #1f2329;
+}
+
+.app {
+  max-width: 760px;
+  margin: 48px auto;
+  padding: 0 20px;
+}
+
+.app-title {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.app-desc {
+  margin: 0 0 20px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.input-box {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px 14px;
+  border: 1px solid #d5d8dd;
+  border-radius: 8px;
+  font-family: 'Consolas', 'Menlo', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+.input-box:focus {
+  border-color: #4c7dff;
+}
+
+.action-bar {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.parse-btn,
+.sample-btn {
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.parse-btn {
+  background: #4c7dff;
+  color: #fff;
+}
+
+.parse-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sample-btn {
+  background: #fff;
+  border-color: #d5d8dd;
+  color: #4b5563;
+}
+
+.error-box {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #c92a2a;
+  font-size: 14px;
+}
+
+.result-box {
+  margin-top: 8px;
+}
+
+.result-meta {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.result-mode {
+  font-weight: 600;
+  color: #2f9e44;
+}
+
+.result-json {
+  margin: 0;
+  padding: 16px;
+  background: #1e2430;
+  color: #d7e0ee;
+  border-radius: 8px;
+  font-family: 'Consolas', 'Menlo', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow: auto;
+}
