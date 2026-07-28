@@ -10,8 +10,8 @@ body {
 }
 
 .app {
-  max-width: 760px;
-  margin: 48px auto;
+  max-width: 1080px;
+  margin: 40px auto;
   padding: 0 20px;
 }
 
@@ -106,6 +106,243 @@ body {
   border-radius: 8px;
   font-family: 'Consolas', 'Menlo', monospace;
   font-size: 13px;
+  line-height: 1.6;
+  overflow: auto;
+}
+
+/* ---------- Tab 切换 ---------- */
+.is-hidden {
+  display: none;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #e2e5ea;
+  margin-bottom: 20px;
+}
+
+.tab-btn {
+  padding: 8px 18px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  color: #6b7280;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.tab-btn.is-active {
+  color: #4c7dff;
+  border-bottom-color: #4c7dff;
+  font-weight: 600;
+}
+
+/* ---------- 实时监听 ---------- */
+.live-add-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.url-input {
+  flex: 1;
+  padding: 9px 14px;
+  border: 1px solid #d5d8dd;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: 'Consolas', 'Menlo', monospace;
+  outline: none;
+}
+
+.url-input:focus {
+  border-color: #4c7dff;
+}
+
+.live-empty {
+  padding: 40px;
+  text-align: center;
+  color: #9aa1ab;
+  font-size: 14px;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.live-body {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+/* 左侧连接列表 */
+.socket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.socket-item {
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e2e5ea;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.socket-item.is-active {
+  border-color: #4c7dff;
+  box-shadow: 0 0 0 1px #4c7dff;
+}
+
+.socket-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.socket-url {
+  font-size: 13px;
+  font-family: 'Consolas', 'Menlo', monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-open {
+  background: #2f9e44;
+}
+.status-connecting {
+  background: #f59f00;
+}
+.status-closed {
+  background: #adb5bd;
+}
+.status-error {
+  background: #e03131;
+}
+
+.socket-item-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #9aa1ab;
+  margin: 6px 0;
+}
+
+.socket-item-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.socket-item-actions button {
+  flex: 1;
+  padding: 4px 0;
+  font-size: 12px;
+  border: 1px solid #d5d8dd;
+  border-radius: 5px;
+  background: #f7f8fa;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+/* 右侧消息流 */
+.message-stream {
+  background: #fff;
+  border: 1px solid #e2e5ea;
+  border-radius: 8px;
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+}
+
+.stream-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13px;
+}
+
+.stream-count {
+  color: #6b7280;
+}
+
+.stream-error {
+  color: #e03131;
+}
+
+.clear-btn {
+  padding: 4px 12px;
+  font-size: 12px;
+  border: 1px solid #d5d8dd;
+  border-radius: 5px;
+  background: #f7f8fa;
+  cursor: pointer;
+}
+
+.stream-list {
+  padding: 8px;
+  overflow: auto;
+  max-height: 620px;
+}
+
+.stream-placeholder {
+  padding: 30px;
+  text-align: center;
+  color: #9aa1ab;
+  font-size: 13px;
+}
+
+.stream-item {
+  border: 1px solid #eef0f3;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+
+.stream-item summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  list-style: none;
+}
+
+.stream-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.msg-time {
+  color: #9aa1ab;
+  font-family: 'Consolas', 'Menlo', monospace;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.msg-summary {
+  color: #1f2329;
+  font-weight: 500;
+}
+
+.msg-json {
+  margin: 0;
+  padding: 12px;
+  background: #1e2430;
+  color: #d7e0ee;
+  border-radius: 0 0 6px 6px;
+  font-family: 'Consolas', 'Menlo', monospace;
+  font-size: 12px;
   line-height: 1.6;
   overflow: auto;
 }

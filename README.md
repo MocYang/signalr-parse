@@ -1,11 +1,16 @@
 # SignalR 消息解析工具
 
-把浏览器里复制出来的 SignalR MessagePack **二进制消息**（转成 base64 后）还原并解析成可读的消息体，方便开发调试。
+把 SignalR MessagePack **二进制消息**还原并解析成可读的消息体，方便开发调试。两种用法：
+
+- **实时监听**：粘贴一个 hub 的完整 ws/wss 地址（含 access_token），工具自建连接、实时解析展示服务器推送的消息；可同时监听多个连接。
+- **手动解析**：把浏览器里复制出来的单条 base64 消息粘进去，解析出消息体。
+
+> 实时监听说明：WebSocket 是点对点的，工具是**另建一条连接**到同一 hub，能收到服务器**推送/广播**类消息，收不到只发给其它连接的定向响应。access_token 会过期，页面刷新后重新贴地址即可。
 
 ## 结构
 
 - `server/` —— Node + Express 后端，用 `@microsoft/signalr-protocol-msgpack` 解析
-- `web/` —— React + Vite 前端，单输入框界面
+- `web/` —— React + Vite 前端，两个 Tab：实时监听 / 手动解析
 
 ## 启动
 
