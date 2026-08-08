@@ -6,6 +6,8 @@
     "start:client": "cd web && pnpm run dev",
     "build:client": "cd web && pnpm run build",
     "build": "node scripts/build.mjs",
+    "build:extension": "npm run build --prefix extension",
+    "release": "node scripts/release.mjs",
     "start": "cd server && pnpm run start",
     "service:install": "node scripts/service-install.mjs",
     "service:uninstall": "node scripts/service-uninstall.mjs"

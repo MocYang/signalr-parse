@@ -1,2 +1,5 @@
 # 图标由 scripts/gen-icons.mjs 在构建时生成，不入库
 public/icons/
+
+# 发布用的 zip 产物
+release/

@@ -4,7 +4,7 @@
 // 都不支持 ESM import，面板也是靠 chrome.scripting 注入进页面的，同样要求 IIFE。
 // rollup 的多入口不支持 iife 输出，而 esbuild 多入口各自独立打包，一次调用就够。
 import { build } from 'esbuild';
-import { cp, rm, mkdir } from 'node:fs/promises';
+import { cp, rm, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -45,4 +45,11 @@ await build({
 
 await cp(resolve(root, 'public'), outdir, { recursive: true });
 
-console.log('✓ 构建完成：injected / content / background / panel + manifest + icons');
+// 版本号以 package.json 为唯一源，构建时写进 manifest。
+// public/manifest.json 里那个值只是占位，改它没用——两处硬编码迟早会漂。
+const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
+const manifest = JSON.parse(await readFile(resolve(outdir, 'manifest.json'), 'utf8'));
+manifest.version = pkg.version;
+await writeFile(resolve(outdir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+
+console.log(`✓ 构建完成 v${pkg.version}：injected / content / background / panel + manifest + icons`);
