@@ -21,14 +21,39 @@ const capture = (cmd, cwd = root) => execSync(cmd, { cwd, encoding: 'utf8' }).tr
 
 // —— 1. 发布前的检查，一条不过就别往下走 ——
 
-try {
-  execSync('gh --version', { stdio: 'ignore' });
-} catch {
+/**
+ * 找到可用的 gh。
+ *
+ * 不能只认 PATH：winget 刚装完时，新 PATH 只会广播给之后启动的顶层进程，
+ * 而 VSCode 之类往往继承的是旧环境块——命令行里能跑，编辑器终端里却说找不到。
+ * 所以 PATH 之外再兜几个固定安装位置。
+ */
+function resolveGh() {
+  const candidates = [
+    'gh',
+    'C:\\Program Files\\GitHub CLI\\gh.exe',
+    'C:\\Program Files (x86)\\GitHub CLI\\gh.exe',
+    process.env.LOCALAPPDATA && resolve(process.env.LOCALAPPDATA, 'Programs/GitHub CLI/gh.exe'),
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    try {
+      execFileSync(candidate, ['--version'], { stdio: 'ignore' });
+      return candidate;
+    } catch {
+      /* 试下一个 */
+    }
+  }
+  return null;
+}
+
+const gh = resolveGh();
+if (!gh) {
   die('没找到 gh。先装：winget install --id GitHub.cli，然后 gh auth login');
 }
 
 try {
-  execSync('gh auth status', { stdio: 'ignore' });
+  execFileSync(gh, ['auth', 'status'], { stdio: 'ignore' });
 } catch {
   die('gh 尚未登录。执行：gh auth login');
 }
@@ -123,7 +148,7 @@ const notes = `SignalR 消息监听扩展 ${tag}
 
 console.log('→ 创建 GitHub Release');
 execFileSync(
-  'gh',
+  gh,
   ['release', 'create', tag, zipPath, '--title', `${tag} SignalR 消息监听扩展`, '--notes', notes],
   { cwd: root, stdio: 'inherit' }
 );
