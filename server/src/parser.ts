@@ -1,8 +1,8 @@
 import { MessagePackHubProtocol } from '@microsoft/signalr-protocol-msgpack';
 import { decode } from '@msgpack/msgpack';
 
-// 三类错误码，供 HTTP 层映射状态码
-export type ParseErrorCode = 'EMPTY_INPUT' | 'INVALID_BASE64' | 'PARSE_FAILED';
+// 错误码，供 HTTP 层映射状态码
+export type ParseErrorCode = 'EMPTY_INPUT' | 'INVALID_BASE64' | 'INVALID_INPUT' | 'PARSE_FAILED';
 
 export class ParseError extends Error {
   code: ParseErrorCode;
@@ -17,9 +17,12 @@ const noopLogger = { log() {} };
 
 // 解析模式：signalr = 走 SignalR 帧协议；raw-msgpack = 回退到裸 MessagePack
 export type ParseMode = 'signalr' | 'raw-msgpack';
+// 输入格式：base64（浏览器复制）或 hex（抓包工具复制）
+export type InputFormat = 'base64' | 'hex';
 
 export interface ParseResult {
   mode: ParseMode;
+  inputFormat: InputFormat;
   messages: unknown[];
 }
 
@@ -41,6 +44,46 @@ export function base64ToBuffer(input: string): Buffer {
   return Buffer.from(trimmed, 'base64');
 }
 
+/**
+ * 自动识别 base64 / hex 并还原为二进制。
+ * hex 兼容抓包工具常见的分隔符（空格、冒号、逗号、连字符）和 0x 前缀。
+ */
+export function decodeInput(raw: string): { buf: Buffer; format: InputFormat } {
+  const s = raw.trim();
+  if (!s) {
+    throw new ParseError('EMPTY_INPUT', '输入不能为空');
+  }
+
+  // hex 归一化：去掉 0x 前缀与常见分隔符，剩下应是纯 hex 数字
+  const hexCleaned = s.replace(/0x/gi, '').replace(/[\s:,\-]/g, '');
+  const isHexChars = /^[0-9a-fA-F]+$/.test(hexCleaned);
+  // 带分隔符/前缀，基本可判定用户复制的就是 hex（base64 串里不会有这些）
+  const looksLikeHex = /[\s:,]|0x/i.test(s);
+  // 含 base64 专属字符（G-Z/g-z/+//=，这些超出 hex 字符集）
+  const hasBase64OnlyChar = /[G-Zg-z+/=]/.test(s.replace(/\s/g, ''));
+
+  // 1) 明显是 hex：带分隔符且全为 hex 字符
+  if (looksLikeHex && isHexChars) {
+    if (hexCleaned.length % 2 !== 0) {
+      throw new ParseError('INVALID_INPUT', 'hex 长度必须为偶数（每字节两位）');
+    }
+    return { buf: Buffer.from(hexCleaned, 'hex'), format: 'hex' };
+  }
+
+  // 2) 含 base64 专属字符 → 按 base64 解
+  if (hasBase64OnlyChar) {
+    return { buf: base64ToBuffer(s), format: 'base64' };
+  }
+
+  // 3) 纯 hex 字符、无分隔符：歧义，优先 hex（真实 base64 消息极少全落在 0-9a-f）
+  if (isHexChars && hexCleaned.length % 2 === 0) {
+    return { buf: Buffer.from(hexCleaned, 'hex'), format: 'hex' };
+  }
+
+  // 4) 兜底按 base64 校验（会抛 INVALID_BASE64）
+  return { buf: base64ToBuffer(s), format: 'base64' };
+}
+
 // Buffer 转成协议需要的 ArrayBuffer（按实际视图切片，避免带上多余字节）
 // slice 的类型是 ArrayBufferLike，但 Node 的 Buffer 底层不会是 SharedArrayBuffer，故断言收窄
 function toArrayBuffer(buf: Buffer): ArrayBuffer {
@@ -50,7 +93,7 @@ function toArrayBuffer(buf: Buffer): ArrayBuffer {
 /**
  * 解析二进制：优先用 SignalR MessagePack 协议，失败则回退裸 MessagePack。
  */
-export function parseBinary(buf: Buffer): ParseResult {
+export function parseBinary(buf: Buffer): { mode: ParseMode; messages: unknown[] } {
   // 1) 首选：SignalR 帧协议（含长度前缀 + msgpack 帧）
   try {
     const protocol = new MessagePackHubProtocol();
@@ -72,9 +115,10 @@ export function parseBinary(buf: Buffer): ParseResult {
 }
 
 /**
- * 顶层入口：base64 字符串 → 解析结果。
+ * 顶层入口：自动识别 base64/hex → 解析结果。
  */
-export function parseMessage(base64: string): ParseResult {
-  const buf = base64ToBuffer(base64);
-  return parseBinary(buf);
+export function parseMessage(input: string): ParseResult {
+  const { buf, format } = decodeInput(input);
+  const { mode, messages } = parseBinary(buf);
+  return { mode, inputFormat: format, messages };
 }

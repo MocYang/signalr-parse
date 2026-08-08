@@ -24,7 +24,7 @@ app.post('/api/parse', (req, res) => {
 
   try {
     const result = parseMessage(data);
-    return res.json({ ok: true, mode: result.mode, messages: result.messages });
+    return res.json({ ok: true, mode: result.mode, inputFormat: result.inputFormat, messages: result.messages });
   } catch (err) {
     if (err instanceof ParseError) {
       // 空输入 / 非法 base64 归为 400，解析失败归为 422

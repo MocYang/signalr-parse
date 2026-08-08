@@ -28,6 +28,10 @@ export default function App() {
       <div className={`tab-panel ${tab === 'manual' ? '' : 'is-hidden'}`}>
         <ManualParse />
       </div>
+
+      <footer className="app-footer">
+        v{__APP_VERSION__} · 构建于 {__BUILD_TIME__}
+      </footer>
     </div>
   );
 }

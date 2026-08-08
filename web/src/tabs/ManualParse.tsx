@@ -13,7 +13,7 @@ export default function ManualParse() {
   async function handleParse() {
     const data = input.trim();
     if (!data) {
-      setError('请先粘贴要解析的 base64 消息');
+      setError('请先粘贴要解析的消息（base64 或 hex）');
       setResult(null);
       return;
     }
@@ -40,7 +40,7 @@ export default function ManualParse() {
     <div className="manual-parse">
       <textarea
         className="input-box"
-        placeholder="在此粘贴 base64 消息…"
+        placeholder="在此粘贴消息（自动识别 base64 / hex）…"
         value={input}
         onChange={(e) => setInput(e.target.value)}
         spellCheck={false}
@@ -60,7 +60,8 @@ export default function ManualParse() {
       {result && (
         <div className="result-box">
           <div className="result-meta">
-            解析模式：<span className="result-mode">{result.mode}</span>
+            输入格式：<span className="result-mode">{result.inputFormat}</span>
+            ，解析模式：<span className="result-mode">{result.mode}</span>
             ，共 {result.messages.length} 条消息
           </div>
           <pre className="result-json">{JSON.stringify(result.messages, null, 2)}</pre>

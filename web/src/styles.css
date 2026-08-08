@@ -346,3 +346,16 @@ body {
   line-height: 1.6;
   overflow: auto;
 }
+
+/* ---------- 版本信息（固定在视口底部居中） ---------- */
+.app-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #9aa0a6;
+  pointer-events: none; /* 不遮挡下方内容的交互 */
+  user-select: text;
+}

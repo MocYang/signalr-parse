@@ -3,6 +3,7 @@
 export interface ParseSuccess {
   ok: true;
   mode: 'signalr' | 'raw-msgpack';
+  inputFormat: 'base64' | 'hex';
   messages: unknown[];
 }
 export interface ParseFailure {
