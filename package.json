@@ -7,7 +7,13 @@
     "build:client": "cd web && pnpm run build",
     "build": "node scripts/build.mjs",
     "build:extension": "npm run build --prefix extension",
+    "version-patch": "node scripts/version.mjs patch",
+    "version-minor": "node scripts/version.mjs minor",
+    "version-major": "node scripts/version.mjs major",
     "release": "node scripts/release.mjs",
+    "release-patch": "npm run version-patch && npm run release",
+    "release-minor": "npm run version-minor && npm run release",
+    "release-major": "npm run version-major && npm run release",
     "start": "cd server && pnpm run start",
     "service:install": "node scripts/service-install.mjs",
     "service:uninstall": "node scripts/service-uninstall.mjs"
