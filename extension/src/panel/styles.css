@@ -1,0 +1,427 @@
+/* 面板活在 Shadow DOM 里：页面的样式进不来，这里的样式也出不去。
+   宿主铺满视口但不吃事件，面板悬浮其中，页面布局完全不受影响。 */
+
+:host {
+  /* 切断页面继承下来的字体、颜色、行高等 */
+  all: initial;
+}
+
+:host {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+
+  --bg: #ffffff;
+  --bg-soft: #f5f6f8;
+  --bg-hover: #eceef1;
+  --border: #e2e4e8;
+  --text: #1f2328;
+  --text-dim: #6b7280;
+  --accent: #0f766e;
+  --accent-soft: #e6f4f1;
+  --ok: #16a34a;
+  --warn: #d97706;
+  --error: #dc2626;
+  --in: #2563eb;
+  --out: #7c3aed;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+:host(.is-hidden) {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host {
+    --bg: #1b1f27;
+    --bg-soft: #232833;
+    --bg-hover: #2c323f;
+    --border: #333a48;
+    --text: #e5e7eb;
+    --text-dim: #9aa3b2;
+    --accent: #5eead4;
+    --accent-soft: #1e3a37;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --error: #f87171;
+    --in: #60a5fa;
+    --out: #c4b5fd;
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* —— 悬浮面板本体 —— */
+
+.panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  /* 只有面板自己接收事件，其余区域点击穿透回页面 */
+  pointer-events: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: 12px/1.5 system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+}
+
+/* 「请刷新页面」提示：没有拖动能力，固定在右上角 */
+.panel-notice {
+  top: 16px;
+  right: 16px;
+  width: 320px;
+  height: auto;
+}
+
+.panel-notice .panel-head {
+  cursor: default;
+}
+
+.notice-body {
+  padding: 14px 14px 16px;
+  color: var(--text-dim);
+  line-height: 1.9;
+}
+
+.notice-body b {
+  color: var(--text);
+}
+
+.reload-btn {
+  display: block;
+  margin-top: 12px;
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.reload-btn:hover {
+  background: var(--bg-hover);
+}
+
+/* —— 标题栏：兼作拖动把手 —— */
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px 7px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-soft);
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+
+.panel.is-collapsed .panel-head {
+  border-bottom: none;
+}
+
+.head-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.panel-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.panel-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.head-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.degraded-note {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--warn);
+  font-size: 11px;
+}
+
+/* —— 连接列表 —— */
+
+.conn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  /* 连接多时自己滚动，不挤压消息流 */
+  max-height: 132px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.conn-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--bg-soft);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conn-item:hover {
+  background: var(--bg-hover);
+}
+
+.conn-item.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.conn-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.conn-meta {
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.status-open {
+  background: var(--ok);
+}
+
+.status-closed {
+  background: var(--text-dim);
+}
+
+.status-error {
+  background: var(--error);
+}
+
+/* —— 过滤条 —— */
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.filter-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-soft);
+  color: inherit;
+  font: inherit;
+}
+
+.filter-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.filter-toggle input {
+  margin: 0;
+}
+
+.clear-btn {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-soft);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.clear-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.clear-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* —— 消息流 —— */
+
+.stream-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.stream-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  color: var(--text-dim);
+  text-align: center;
+  line-height: 1.7;
+}
+
+.stream-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.stream-item > summary {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.stream-item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.stream-item > summary:hover {
+  background: var(--bg-soft);
+}
+
+.msg-time {
+  color: var(--text-dim);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+}
+
+.msg-dir {
+  font-weight: 700;
+}
+
+.dir-in {
+  color: var(--in);
+}
+
+.dir-out {
+  color: var(--out);
+}
+
+.msg-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 握手、错误与解析失败用颜色区分，一眼能看出不是普通业务消息 */
+.stream-item.is-handshake .msg-summary {
+  color: var(--ok);
+}
+
+.stream-item.is-handshake-error .msg-summary,
+.stream-item.is-error .msg-summary {
+  color: var(--error);
+}
+
+.stream-item.is-unparsed .msg-summary {
+  color: var(--warn);
+}
+
+.msg-detail {
+  margin: 0;
+  padding: 6px 8px 8px 20px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+  /* 长 JSON 不撑破面板 */
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+/* —— 右下角缩放把手 —— */
+
+.resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  touch-action: none;
+  /* 两道斜线，一眼认得出是缩放角 */
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 3px,
+    var(--text-dim) 3px 4px
+  );
+  opacity: 0.5;
+}
+
+.resize-handle:hover {
+  opacity: 1;
+}
