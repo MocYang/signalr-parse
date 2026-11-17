@@ -56,7 +56,9 @@ export default function Panel({ store, onClose }: { store: ParserStore; onClose:
       {/* 标题栏兼作拖动把手 */}
       <header className="panel-head" {...dragProps}>
         <div className="head-text">
-          <span className="panel-title">SignalR 消息监听</span>
+          <span className="panel-title">
+            SignalR 消息监听 <span className="panel-version">v{__EXTENSION_VERSION__}</span>
+          </span>
           <span className="panel-hint">
             {conns.length > 0
               ? `${conns.length} 条连接 · 每条保留最近 ${MAX_FRAMES} 条`

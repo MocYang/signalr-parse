@@ -33,7 +33,7 @@ npm run build:extension
 
 构建会生成图标、执行 TypeScript 类型检查，再生成 `extension/dist/`。该目录可以直接被 Chrome 加载，不需要启动 `web/` 或 `server/`。每次构建都会清理并重新生成 `dist`，不要手动修改其中的文件。
 
-版本号以 `extension/package.json` 的 `version` 为准，构建时自动写入 `dist/manifest.json`。**每次修改后交付安装包都必须递增版本号**，方便在 Chrome 扩展管理页确认更新结果。`build:extension` 仅用于开发构建与检查，不递增版本；交付或更新请使用下面的打包命令。
+每次在项目根目录执行 `npm run build:extension`，或在 `extension` 目录执行 `npm run build`，都会自动递增 patch 版本号，并同步 `extension/package.json`、`extension/package-lock.json` 和生成的 `dist/manifest.json`。只需检查代码而不递增版本时，可在 `extension` 目录执行 `npm run typecheck`。项目根目录的 `npm run build` 用于独立的前后端应用，不构建扩展。
 
 ### 生成 ZIP 安装包
 
@@ -43,11 +43,11 @@ npm run build:extension
 npm run package:extension
 ```
 
-例如当前版本 `1.1.0` 会变成 `1.1.1`，再次打包变成 `1.1.2`。`extension/package.json`、`extension/package-lock.json` 和生成的 `dist/manifest.json` 版本保持一致。若构建或打包失败，本次递增的版本号仍会保留，再次运行会继续递增。
+例如当前版本 `1.1.0` 会变成 `1.1.1`，再次构建或打包变成 `1.1.2`。打包复用构建流程，一次打包只递增一次版本。若构建或打包失败，本次递增的版本号仍会保留，再次运行会继续递增。
 
 产物为 `extension/release/signalr-parser-extension-<版本号>.zip`，历史安装包保留，不覆盖同名包。ZIP 根目录直接包含 `manifest.json`、`panel.js`、`content.js`、`injected.js`、`background.js` 和 `icons/`。
 
-以上仅在本地构建和打包。仓库中的 `npm run release` 还会检查 Git 状态、创建并推送 tag、发布 GitHub Release；普通安装或更新无需运行它。
+以上仅在本地构建和打包。仓库中的 `npm run release` 使用已提交的版本构建，不再自动递增，并会检查 Git 状态、创建并推送 tag、发布 GitHub Release；普通安装或更新无需运行它。
 
 ## 首次安装
 

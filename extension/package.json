@@ -1,13 +1,13 @@
 {
   "name": "signalr-parser-extension",
-  "version": "1.1.2",
+  "version": "1.1.6",
   "private": true,
   "type": "module",
   "description": "自动监听并解析当前页面 SignalR 消息的 Chrome 扩展（纯前端，无需后端）",
   "scripts": {
     "icons": "node scripts/gen-icons.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "npm run icons && npm run typecheck && node scripts/build.mjs"
+    "build": "npm version patch --no-git-tag-version && npm run icons && npm run typecheck && node scripts/build.mjs"
   },
   "dependencies": {
     "@microsoft/signalr-protocol-msgpack": "^8.0.7",

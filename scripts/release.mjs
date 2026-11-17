@@ -78,7 +78,8 @@ console.log(`\n准备发布 ${tag}（分支 ${branch}）\n`);
 // —— 2. 构建 ——
 
 console.log('→ 构建扩展');
-run('npm run build', extDir);
+// 正式发布使用已提交、即将打 tag 的版本，不走开发构建的自动递增。
+run('npm run icons && npm run typecheck && node scripts/build.mjs', extDir);
 
 if (!existsSync(resolve(distDir, 'manifest.json'))) {
   die('构建产物里没有 manifest.json，构建可能失败了');

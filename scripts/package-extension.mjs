@@ -9,8 +9,7 @@ const extDir = resolve(root, 'extension');
 const distDir = resolve(extDir, 'dist');
 const releaseDir = resolve(extDir, 'release');
 
-// npm 同时更新 package.json 与 package-lock.json；本地打包不隐式提交代码。
-execSync('npm version patch --no-git-tag-version', { cwd: extDir, stdio: 'inherit' });
+// build 统一递增版本并同步 lockfile，打包不再单独递增。
 execSync('npm run build', { cwd: extDir, stdio: 'inherit' });
 
 const { version } = JSON.parse(readFileSync(resolve(extDir, 'package.json'), 'utf8'));

@@ -9,7 +9,9 @@ export default function NeedsReload({ onClose }: { onClose: () => void }) {
     <div className="panel panel-notice">
       <header className="panel-head">
         <div className="head-text">
-          <span className="panel-title">SignalR 消息监听</span>
+          <span className="panel-title">
+            SignalR 消息监听 <span className="panel-version">v{__EXTENSION_VERSION__}</span>
+          </span>
         </div>
         <div className="head-actions">
           <button type="button" className="icon-btn" onClick={onClose} title="关闭">

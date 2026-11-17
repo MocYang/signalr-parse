@@ -10,6 +10,7 @@ import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outdir = resolve(root, 'dist');
+const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
 
 const shared = {
   bundle: true,
@@ -41,13 +42,13 @@ await build({
   entryPoints: { panel: resolve(root, 'src/panel.tsx') },
   jsx: 'automatic',
   loader: { '.css': 'text' },
+  define: { __EXTENSION_VERSION__: JSON.stringify(pkg.version) },
 });
 
 await cp(resolve(root, 'public'), outdir, { recursive: true });
 
 // 版本号以 package.json 为唯一源，构建时写进 manifest。
 // public/manifest.json 里那个值只是占位，改它没用——两处硬编码迟早会漂。
-const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
 const manifest = JSON.parse(await readFile(resolve(outdir, 'manifest.json'), 'utf8'));
 manifest.version = pkg.version;
 await writeFile(resolve(outdir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);

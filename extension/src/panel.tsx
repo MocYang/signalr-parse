@@ -28,6 +28,18 @@ const HIDDEN_CLASS = 'is-hidden';
   const mount = document.createElement('div');
   shadow.append(style, mount);
 
+  // Shadow DOM 只隔离样式；这些事件仍会穿透到页面，触发快捷键或焦点陷阱。
+  // 在 React 挂载点之外的冒泡阶段拦截，保留面板处理器及输入、粘贴等默认行为。
+  for (const type of [
+    'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'change',
+    'compositionstart', 'compositionupdate', 'compositionend',
+    'focusin', 'focusout', 'copy', 'cut', 'paste',
+    'pointerdown', 'pointerup', 'pointermove', 'pointercancel',
+    'mousedown', 'mouseup', 'click', 'dblclick',
+  ]) {
+    shadow.addEventListener(type, (event) => event.stopPropagation());
+  }
+
   // 挂在 documentElement 上，避免个别页面对 body 做了 transform 之类影响 fixed 定位
   document.documentElement.appendChild(host);
 
