@@ -139,6 +139,9 @@
 .panel-title {
   font-size: 13px;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .panel-hint {
@@ -151,6 +154,7 @@
 
 .head-actions {
   display: flex;
+  align-items: center;
   gap: 2px;
   flex-shrink: 0;
 }
@@ -172,6 +176,57 @@
   background: var(--bg-hover);
   color: var(--text);
 }
+
+.auto-dock {
+  font-size: 11px;
+  margin-right: 4px;
+}
+
+.tuck-btn {
+  border: none;
+  border-radius: 5px;
+  padding: 4px 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tuck-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.panel.is-docked {
+  border: none;
+  border-radius: 6px;
+  background: #1677ff;
+}
+
+.dock-tab {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dock-tab:hover { background: rgba(255, 255, 255, 0.15); }
+.dock-tab:active { cursor: grabbing; }
+.dock-tab:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.dock-left .dock-tab, .dock-right .dock-tab { writing-mode: vertical-rl; }
+.panel.dock-left { border-radius: 0 6px 6px 0; }
+.panel.dock-right { border-radius: 6px 0 0 6px; }
+.panel.dock-top { border-radius: 0 0 6px 6px; }
+.panel.dock-bottom { border-radius: 6px 6px 0 0; }
 
 .degraded-note {
   padding: 5px 10px;

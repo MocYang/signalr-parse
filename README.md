@@ -1,5 +1,16 @@
 # SignalR 消息解析工具
 
+## Chrome 扩展
+
+如果要监听**业务页面已有的 WebSocket 连接**，使用 Chrome 扩展，无需启动下面的前后端服务。
+
+- [构建与打包](extension/README.md#构建与打包)：从源码生成扩展目录和 ZIP 安装包
+- [首次安装](extension/README.md#首次安装)：安装 ZIP 包或本地构建产物
+- [更新已安装的扩展](extension/README.md#更新已安装的扩展)：覆盖原目录 → 重新加载扩展 → 刷新业务页面
+- [常见问题](extension/README.md#安装与更新常见问题)
+
+## 双端版
+
 把 SignalR MessagePack **二进制消息**还原并解析成可读的消息体，方便开发调试。两种用法：
 
 - **实时监听**：粘贴一个 hub 的完整 ws/wss 地址（含 access_token），工具自建连接、实时解析展示服务器推送的消息；可同时监听多个连接。
@@ -11,6 +22,7 @@
 
 - `server/` —— Node + Express 后端，用 `@microsoft/signalr-protocol-msgpack` 解析
 - `web/` —— React + Vite 前端，两个 Tab：实时监听 / 手动解析
+- `extension/` —— Chrome 扩展，直接监听当前页面已有的连接，安装与更新见上方文档
 
 ## 启动
 

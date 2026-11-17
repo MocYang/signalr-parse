@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { clampDock, dockSize, nearestDock, type Dock } from './docking';
 
-/** 面板的位置与尺寸 */
 interface Frame {
   x: number;
   y: number;
@@ -9,171 +9,172 @@ interface Frame {
 }
 
 const STORAGE_KEY = 'panel-frame';
-const MIN_W = 300;
-const MIN_H = 220;
 const MARGIN = 16;
 
 function defaultFrame(): Frame {
   const w = 440;
-  const h = Math.min(640, window.innerHeight - MARGIN * 2);
-  return { x: Math.max(MARGIN, window.innerWidth - w - MARGIN), y: MARGIN, w, h };
+  const h = Math.min(640, document.documentElement.clientHeight - MARGIN * 2);
+  return { x: Math.max(MARGIN, document.documentElement.clientWidth - w - MARGIN), y: MARGIN, w, h };
 }
 
-/** 窗口变小或存档来自更大的屏幕时，把面板拉回可见范围 */
-function clamp(f: Frame): Frame {
-  const w = Math.max(MIN_W, Math.min(f.w, window.innerWidth - MARGIN));
-  const h = Math.max(MIN_H, Math.min(f.h, window.innerHeight - MARGIN));
+function clamp(f: Frame, collapsed: boolean): Frame {
+  const w = Math.min(Math.max(300, f.w), document.documentElement.clientWidth);
+  const h = Math.min(Math.max(220, f.h), document.documentElement.clientHeight);
   return {
-    w,
-    h,
-    x: Math.min(Math.max(0, f.x), Math.max(0, window.innerWidth - w)),
-    // 至少露出标题栏，不让面板被拖出屏幕外找不回来
-    y: Math.min(Math.max(0, f.y), Math.max(0, window.innerHeight - 40)),
+    w, h,
+    x: Math.min(Math.max(0, f.x), Math.max(0, document.documentElement.clientWidth - w)),
+    y: Math.min(Math.max(0, f.y), Math.max(0, document.documentElement.clientHeight - (collapsed ? 54 : h))),
   };
 }
 
-/**
- * 面板的拖动、缩放与折叠。
- *
- * 位置尺寸只存在 ref 里、拖动时直接改 DOM style——消息流可能有几百行，
- * 每移动一像素就重渲染一次会卡；只有折叠状态需要真正的重渲染。
- */
-export function usePanelFrame() {
+/** 拖动时只改 ref 和 DOM，避免消息列表随每次 pointermove 重渲染。 */
+export function usePanelFrame(autoDock = false) {
   const panelRef = useRef<HTMLDivElement>(null);
   const frame = useRef<Frame>(defaultFrame());
+  const dock = useRef<Dock | null>(null);
   const [collapsed, setCollapsed] = useState(false);
-  // 拖动/缩放起点：指针位置 + 当时的面板位置尺寸
-  const gesture = useRef<{ px: number; py: number; base: Frame } | null>(null);
+  const [dockEdge, setDockEdge] = useState<Dock['edge'] | null>(null);
+  const moved = useRef(false);
+  const gesture = useRef<{
+    px: number; py: number; base: Frame; dock: Dock | null; resize: boolean;
+  } | null>(null);
 
   const applyFrame = useCallback((isCollapsed: boolean) => {
     const el = panelRef.current;
     if (!el) return;
-    const f = frame.current;
+    const d = dock.current;
+    const f = d ? { ...d, ...dockSize(d.edge) } : frame.current;
     el.style.left = `${f.x}px`;
     el.style.top = `${f.y}px`;
     el.style.width = `${f.w}px`;
-    // 折叠时只剩标题栏，高度交给内容决定
-    el.style.height = isCollapsed ? 'auto' : `${f.h}px`;
+    el.style.height = d || !isCollapsed ? `${f.h}px` : 'auto';
   }, []);
 
   const persist = useCallback((isCollapsed: boolean) => {
-    // 扩展重载后残留的孤儿内容脚本会让 storage 调用直接 reject
-    chrome.storage.local
-      .set({ [STORAGE_KEY]: { ...frame.current, collapsed: isCollapsed } })
-      .catch(() => {
-        /* 存不下就算了，不影响本次使用 */
-      });
+    chrome.storage.local.set({
+      [STORAGE_KEY]: { ...frame.current, collapsed: isCollapsed, dock: dock.current },
+    }).catch(() => {});
   }, []);
 
-  // 先用默认位置画出来，避免首帧出现在左上角再跳走
-  useLayoutEffect(() => {
-    applyFrame(false);
-  }, [applyFrame]);
+  useLayoutEffect(() => { applyFrame(false); }, [applyFrame]);
 
-  // 再读存档覆盖。读失败（孤儿内容脚本）时保持默认位置，不能让面板卡在原点
   useEffect(() => {
     let alive = true;
-    chrome.storage.local
-      .get(STORAGE_KEY)
-      .then((data) => {
-        if (!alive) return;
-        const saved = data[STORAGE_KEY] as (Frame & { collapsed?: boolean }) | undefined;
-        if (!saved) return;
-        frame.current = clamp({ ...frame.current, ...saved });
-        const isCollapsed = Boolean(saved.collapsed);
-        setCollapsed(isCollapsed);
-        applyFrame(isCollapsed);
-      })
-      .catch(() => {
-        /* 读不到就用默认布局 */
-      });
-    return () => {
-      alive = false;
-    };
+    chrome.storage.local.get(STORAGE_KEY).then((data) => {
+      if (!alive) return;
+      const saved = data[STORAGE_KEY] as (Frame & { collapsed?: boolean; dock?: Dock }) | undefined;
+      if (!saved) return;
+      const isCollapsed = Boolean(saved.collapsed);
+      frame.current = clamp({ ...frame.current, ...saved }, isCollapsed);
+      const d = saved.dock;
+      if (isCollapsed && d && ['left', 'right', 'top', 'bottom'].includes(d.edge)
+        && Number.isFinite(d.x) && Number.isFinite(d.y)) {
+        dock.current = clampDock(d);
+        setDockEdge(d.edge);
+      }
+      setCollapsed(isCollapsed);
+      applyFrame(isCollapsed);
+    }).catch(() => {});
+    return () => { alive = false; };
   }, [applyFrame]);
 
-  // 窗口尺寸变化时拉回可见范围
   useEffect(() => {
     const onResize = () => {
-      frame.current = clamp(frame.current);
+      frame.current = clamp(frame.current, collapsed);
+      if (dock.current) dock.current = clampDock(dock.current);
       applyFrame(collapsed);
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [applyFrame, collapsed]);
 
-  const beginGesture = (e: React.PointerEvent) => {
-    // 先记手势起点，再尝试捕获指针——捕获失败不该让整个拖动失效
-    gesture.current = { px: e.clientX, py: e.clientY, base: { ...frame.current } };
-    // 捕获后即使指针移出把手也能继续收到 move
-    try {
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    } catch {
-      /* 没有活动指针（如合成事件）时忽略，靠冒泡的 move 事件照样能拖 */
-    }
+  const tuck = () => {
+    const el = panelRef.current;
+    if (!el) return;
+    dock.current = nearestDock(el.getBoundingClientRect());
+    setDockEdge(dock.current.edge);
+    setCollapsed(true);
+    applyFrame(true);
+    persist(true);
+  };
+
+  const beginGesture = (e: React.PointerEvent, resize: boolean) => {
+    if (e.button !== 0) return;
+    moved.current = false;
+    gesture.current = {
+      px: e.clientX, py: e.clientY, base: { ...frame.current },
+      dock: dock.current ? { ...dock.current } : null, resize,
+    };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 合成事件没有活动指针 */ }
     e.preventDefault();
   };
 
   const startDrag = (e: React.PointerEvent) => {
-    // 标题栏上的按钮不该触发拖动
-    if ((e.target as HTMLElement).closest('button')) return;
-    beginGesture(e);
+    if ((e.target as HTMLElement).closest('.head-actions')) return;
+    beginGesture(e, false);
   };
 
-  const onDragMove = (e: React.PointerEvent) => {
+  const onMove = (e: React.PointerEvent) => {
     const g = gesture.current;
     if (!g) return;
-    frame.current = clamp({
-      ...frame.current,
-      x: g.base.x + (e.clientX - g.px),
-      y: g.base.y + (e.clientY - g.py),
-    });
+    const dx = e.clientX - g.px;
+    const dy = e.clientY - g.py;
+    if (!moved.current && Math.hypot(dx, dy) < 4) return;
+    moved.current = true;
+    if (g.dock) {
+      const { w, h } = dockSize(g.dock.edge);
+      dock.current = {
+        edge: g.dock.edge,
+        x: Math.max(0, Math.min(g.dock.x + dx, document.documentElement.clientWidth - w)),
+        y: Math.max(0, Math.min(g.dock.y + dy, document.documentElement.clientHeight - h)),
+      };
+    } else {
+      frame.current = clamp(g.resize
+        ? { ...g.base, w: g.base.w + dx, h: g.base.h + dy }
+        : { ...g.base, x: g.base.x + dx, y: g.base.y + dy }, collapsed);
+    }
     applyFrame(collapsed);
   };
 
-  const startResize = (e: React.PointerEvent) => {
-    e.stopPropagation();
-    beginGesture(e);
-  };
-
-  const onResizeMove = (e: React.PointerEvent) => {
+  const endGesture = (e: React.PointerEvent) => {
     const g = gesture.current;
     if (!g) return;
-    frame.current = clamp({
-      ...frame.current,
-      w: g.base.w + (e.clientX - g.px),
-      h: g.base.h + (e.clientY - g.py),
-    });
-    applyFrame(false);
-  };
-
-  const endGesture = (e: React.PointerEvent) => {
-    if (!gesture.current) return;
     gesture.current = null;
-    try {
-      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {
-      /* 没捕获成功过，自然也无需释放 */
-    }
-    persist(collapsed);
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* 未捕获时无需释放 */ }
+    if (moved.current && !g.resize && (dock.current || (collapsed && autoDock))) tuck();
+    else persist(collapsed);
   };
 
   const toggleCollapse = () => {
     const next = !collapsed;
     setCollapsed(next);
+    frame.current = clamp(frame.current, next);
     applyFrame(next);
     persist(next);
   };
 
+  const restore = (keyboard = false) => {
+    // 拖拽后的合成 click 不能把刚吸附的标签立即展开。
+    if (moved.current && !keyboard) { moved.current = false; return; }
+    moved.current = false;
+    const d = dock.current;
+    if (!d) return;
+    const { w, h } = dockSize(d.edge);
+    frame.current = clamp({ ...frame.current, x: d.x + w / 2 - frame.current.w / 2,
+      y: d.y + h / 2 - 27 }, false);
+    dock.current = null;
+    setDockEdge(null);
+    setCollapsed(false);
+    applyFrame(false);
+    persist(false);
+  };
+
   return {
-    panelRef,
-    collapsed,
-    toggleCollapse,
-    dragProps: { onPointerDown: startDrag, onPointerMove: onDragMove, onPointerUp: endGesture },
+    panelRef, collapsed, dockEdge, toggleCollapse, tuck, restore,
+    dragProps: { onPointerDown: startDrag, onPointerMove: onMove, onPointerUp: endGesture, onPointerCancel: endGesture },
     resizeProps: {
-      onPointerDown: startResize,
-      onPointerMove: onResizeMove,
-      onPointerUp: endGesture,
+      onPointerDown: (e: React.PointerEvent) => { e.stopPropagation(); beginGesture(e, true); },
+      onPointerMove: onMove, onPointerUp: endGesture, onPointerCancel: endGesture,
     },
   };
 }

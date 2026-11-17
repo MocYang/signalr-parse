@@ -10,7 +10,8 @@ import MessageStream from './components/MessageStream';
 
 export default function Panel({ store, onClose }: { store: ParserStore; onClose: () => void }) {
   const { conns, messages, degraded, clear } = usePanelStore(store);
-  const { panelRef, collapsed, toggleCollapse, dragProps, resizeProps } = usePanelFrame();
+  const [autoDock, setAutoDock] = useStoredFlag('auto-dock', false);
+  const { panelRef, collapsed, dockEdge, toggleCollapse, tuck, restore, dragProps, resizeProps } = usePanelFrame(autoDock);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
@@ -39,6 +40,17 @@ export default function Panel({ store, onClose }: { store: ParserStore; onClose:
     });
   }, [all, keyword, hidePing]);
 
+  if (dockEdge) {
+    return (
+      <div ref={panelRef} className={`panel is-docked dock-${dockEdge}`}>
+        <button type="button" className="dock-tab" {...dragProps} onClick={(e) => restore(e.detail === 0)}
+          title="SignalR 消息监听：点击展开，拖动调整吸附位置" aria-label="展开 SignalR 消息监听">
+          消息监听
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div ref={panelRef} className={`panel ${collapsed ? 'is-collapsed' : ''}`}>
       {/* 标题栏兼作拖动把手 */}
@@ -52,6 +64,13 @@ export default function Panel({ store, onClose }: { store: ParserStore; onClose:
           </span>
         </div>
         <div className="head-actions">
+          <label className="filter-toggle auto-dock" title="折叠后拖动并松手，自动收起到最近的屏幕边缘">
+            <input type="checkbox" checked={autoDock} onChange={(e) => setAutoDock(e.target.checked)} />
+            自动吸附
+          </label>
+          <button type="button" className="tuck-btn" onClick={tuck} title="按面板四边到屏幕对应边缘的最短距离收起">
+            收起
+          </button>
           <button
             type="button"
             className="icon-btn"

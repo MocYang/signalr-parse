@@ -7,6 +7,7 @@
     "build:client": "cd web && pnpm run build",
     "build": "node scripts/build.mjs",
     "build:extension": "npm run build --prefix extension",
+    "package:extension": "node scripts/package-extension.mjs",
     "version-patch": "node scripts/version.mjs patch",
     "version-minor": "node scripts/version.mjs minor",
     "version-major": "node scripts/version.mjs major",
