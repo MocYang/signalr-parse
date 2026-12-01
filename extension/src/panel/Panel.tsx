@@ -113,7 +113,7 @@ export default function Panel({ store, onClose }: { store: ParserStore; onClose:
             clearDisabled={!selected || all.length === 0}
           />
 
-          <MessageStream messages={filtered} total={all.length} hasConn={Boolean(selected)} />
+          <MessageStream key={selected?.id ?? ''} messages={filtered} total={all.length} hasConn={Boolean(selected)} keyword={keyword.trim()} />
 
           <div className="resize-handle" title="拖动调整大小" {...resizeProps} />
         </>

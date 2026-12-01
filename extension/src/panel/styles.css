@@ -374,6 +374,30 @@
 
 /* —— 消息流 —— */
 
+.search-navigation {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  color: var(--text-dim);
+}
+
+.search-navigation button {
+  cursor: pointer;
+  font: inherit;
+}
+
+.stream-list mark {
+  background: #ffe071;
+  color: #222;
+}
+
+.stream-list mark.is-current {
+  background: #ff9c35;
+  outline: 1px solid #a64b00;
+}
+
 .stream-list {
   flex: 1;
   overflow-y: auto;
@@ -435,6 +459,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.is-searching .msg-summary {
+  white-space: normal;
+  word-break: break-all;
 }
 
 /* 握手、错误与解析失败用颜色区分，一眼能看出不是普通业务消息 */
